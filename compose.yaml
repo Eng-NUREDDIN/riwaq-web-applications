@@ -1,0 +1,119 @@
+name: campus-store
+x-env: &env
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run node generate-env.js}
+  MQ_PASSWORD: ${MQ_PASSWORD:?}
+x-service: &service
+  image: campus-store-api:local
+  restart: unless-stopped
+  environment:
+    <<: *env
+    STOCK: warehouse:50051
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+    JWT_SECRET: ${JWT_SECRET:?}
+  depends_on:
+    primary: {condition: service_healthy}
+    cache: {condition: service_healthy}
+    broker: {condition: service_healthy}
+  healthcheck:
+    test: ["CMD","node","-e","fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1))"]
+    interval: 5s
+    timeout: 4s
+    retries: 20
+x-worker: &worker
+  <<: *service
+  command: ["node","worker.js"]
+  healthcheck: {disable: true}
+  environment:
+    <<: *env
+    SMTP_HOST: mailbox
+    SMTP_PORT: "1025"
+services:
+  primary:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: store
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./ops/primary.sh:/docker-entrypoint-initdb.d/20-replication.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U postgres -d store"]
+      interval: 3s
+      retries: 30
+  replica:
+    image: postgres:16-alpine
+    depends_on:
+      primary: {condition: service_healthy}
+    user: postgres
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["standby:/var/lib/postgresql/data","./ops/standby.sh:/standby.sh:ro"]
+    entrypoint: ["sh","/standby.sh"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d store"]
+      interval: 4s
+      retries: 30
+  cache:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+  warehouse:
+    build: {context: ., target: warehouse}
+    environment:
+      BIND: "0.0.0.0:50051"
+      STOCK_DB: /data/warehouse.db
+    volumes: ["stock:/data"]
+    restart: unless-stopped
+  broker:
+    image: rabbitmq:4-management
+    hostname: broker
+    environment:
+      RABBITMQ_DEFAULT_USER: store
+      RABBITMQ_DEFAULT_PASS: ${MQ_PASSWORD}
+    volumes: ["rabbit:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD","rabbitmq-diagnostics","-q","ping"]
+      interval: 5s
+      retries: 30
+    ports: ["127.0.0.1:15672:15672"]
+  mailbox:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025"]
+  api1:
+    <<: *service
+    build: {context: .,target: api}
+  api2: *service
+  api3: *service
+  worker1: *worker
+  worker2: *worker
+  worker3: *worker
+  gateway:
+    image: nginx:1.28-alpine
+    depends_on:
+      api1: {condition: service_healthy}
+      api2: {condition: service_healthy}
+      api3: {condition: service_healthy}
+    volumes: ["./ops/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["127.0.0.1:3100:80"]
+  prometheus:
+    image: prom/prometheus:latest
+    volumes: ["./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro","./ops/alerts.yml:/etc/prometheus/alerts.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./ops/grafana:/etc/grafana/provisioning:ro
+      - ./ops/dashboard.json:/var/lib/grafana/dashboards/store.json:ro
+    ports: ["127.0.0.1:3200:3000"]
+volumes:
+  pg: {}
+  standby: {}
+  stock: {}
+  rabbit: {}

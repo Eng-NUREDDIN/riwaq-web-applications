@@ -1,0 +1,12 @@
+groups:
+  - name: store
+    rules:
+      - alert: MailBacklog
+        expr: sum(rabbitmq_queue_messages_ready) >= 5
+        for: 10s
+      - alert: StoreErrors
+        expr: sum(increase(store_http_seconds_count{code=~"5.."}[1m])) >= 3
+        for: 5s
+      - alert: InstanceDown
+        expr: up{job="store"} == 0
+        for: 10s

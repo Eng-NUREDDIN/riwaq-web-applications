@@ -1,0 +1,22 @@
+name: Store integration
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node generate-env.js
+      - run: docker compose build api1 warehouse
+      - run: docker compose up -d --wait --wait-timeout 200
+      - run: npm test
+      - run: docker compose exec -T api1 node bench.js
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail 12 api1 warehouse replica worker1 gateway
+      - if: always()
+        run: docker compose down -v

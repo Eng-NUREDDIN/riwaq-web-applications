@@ -1,0 +1,4 @@
+syntax="proto3";
+message Item {string id=1; int32 qty=2;}
+message Batch {string key=1; repeated Item items=2;}
+service Stock {rpc Get(Item) returns(Item);rpc Reserve(Batch) returns(Item);rpc Return(Batch) returns(Item);}
