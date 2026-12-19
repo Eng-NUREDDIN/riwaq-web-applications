@@ -1,0 +1,11 @@
+node_modules
+*.db*
+.env
+*.log
+.git
+__pycache__
+
+# Local discussion and submission notes
+/DISCUSSION_AR.md
+/PROJECT_STRUCTURE_AR.md
+/VERIFICATION_AR.md

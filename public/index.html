@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>رِواق | متجر الجامعة</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header>
+    <div class="wrap">
+      <strong>◩ &nbsp; رِواق</strong><span>متجر الجامعة</span
+      ><a href="/docs/">توثيق API ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <small>كلية الهندسة المعلوماتية &nbsp; / &nbsp; تطبيقات الإنترنت</small>
+        <h1>مستلزمات الدراسة</h1>
+        <p>تصفّح المنتجات وتابع حالة طلبك مباشرة.</p>
+      </div>
+      <div class="mark" aria-hidden="true">◩</div>
+    </section>
+    <div class="account">
+      <form id="auth">
+        <label
+          >المستخدم<input name="name" autocomplete="username" required /></label
+        ><label
+          >كلمة المرور<input
+            name="password"
+            type="password"
+            minlength="8"
+            autocomplete="current-password"
+            required /></label
+        ><label
+          >البريد للتسجيل<input
+            name="email"
+            type="email"
+            placeholder="name@example.test" /></label
+        ><button>دخول</button
+        ><button name="register" class="light">حساب جديد</button>
+      </form>
+      <div id="session" hidden>
+        <b id="identity"></b> <span id="live"></span>
+        <button id="logout" class="light">خروج</button>
+      </div>
+    </div>
+    <p role="status" id="notice"></p>
+    <section id="management" hidden>
+      <h2>إضافة منتج</h2>
+      <form id="add">
+        <label>الاسم<input required name="name" /></label
+        ><label>التصنيف<input required name="category" /></label
+        ><label
+          >المخزون<input
+            type="number"
+            required
+            min="1"
+            value="1"
+            name="qty" /></label
+        ><label
+          >صورة PNG<input
+            type="file"
+            accept="image/png"
+            required
+            name="image" /></label
+        ><button>حفظ المنتج</button>
+      </form>
+    </section>
+    <section>
+      <div class="line">
+        <h2>المنتجات</h2>
+        <form id="search">
+          <input
+            aria-label="التصنيف"
+            name="category"
+            placeholder="التصنيف"
+          /><button class="light">تصفية</button>
+        </form>
+      </div>
+      <div id="catalog"></div>
+      <div class="line">
+        <button class="light" id="prev">السابق</button><span id="number"></span
+        ><button class="light" id="next">التالي</button>
+      </div>
+    </section>
+    <section id="cartPanel" hidden>
+      <h2>سلّة الطلب</h2>
+      <div id="cart"></div>
+      <button id="buy">تأكيد الطلب</button>
+    </section>
+    <section id="tracking" hidden>
+      <h2 id="heading"></h2>
+      <div id="orders"></div>
+    </section>
+    <footer>
+      رِواق &nbsp; · &nbsp; 2026 — 2027 <span id="node" dir="ltr"></span>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</html>
